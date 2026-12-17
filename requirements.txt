@@ -8,3 +8,4 @@ langchain-qdrant
 qdrant-client
 langchain-groq
 sentence-transformers
+langsmith

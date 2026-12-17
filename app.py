@@ -1,5 +1,40 @@
 import os
+from dotenv import load_dotenv
 import streamlit as st
+
+load_dotenv(override=True)
+
+def _get_secret(key: str, default: str = "") -> str:
+    value = os.getenv(key)
+    if value:
+        return value
+    try:
+        if key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:
+        pass
+    return default
+
+# Load Groq & LangSmith settings from .env (local) or Streamlit Secrets (cloud)
+groq_key = _get_secret("GROQ_API_KEY")
+if groq_key:
+    os.environ["GROQ_API_KEY"] = groq_key
+
+langsmith_key = _get_secret("LANGSMITH_API_KEY")
+if langsmith_key:
+    endpoint = _get_secret("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+    project = _get_secret("LANGSMITH_PROJECT", "zyro-hr-rag")
+
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGCHAIN_TRACING_V2"] = "true"
+    os.environ["LANGSMITH_API_KEY"] = langsmith_key
+    os.environ["LANGCHAIN_API_KEY"] = langsmith_key
+    os.environ["LANGSMITH_ENDPOINT"] = endpoint
+    os.environ["LANGCHAIN_ENDPOINT"] = endpoint
+    os.environ["LANGSMITH_PROJECT"] = project
+    os.environ["LANGCHAIN_PROJECT"] = project
+
+from langsmith import traceable
 import pdfplumber
 
 from dotenv import load_dotenv
@@ -11,6 +46,9 @@ from qdrant_client.models import Distance
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+
+
+
 
 # ============================================================
 # 1. CONFIGURATION
@@ -171,6 +209,7 @@ def rag_chain(question, retriever, llm_model):
 # ============================================================
 # 5. GUARDRAIL + ASK BOT
 # ============================================================
+@traceable(name="ask_bot")
 def ask_bot(question, retriever, llm_model, use_guardrail=True):
     if use_guardrail:
         guardrail_chain = GUARDRAIL_PROMPT | llm_model | StrOutputParser()
