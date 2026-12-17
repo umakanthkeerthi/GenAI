@@ -1,0 +1,10 @@
+streamlit
+pdfplumber
+python-dotenv
+langchain-core
+langchain-text-splitters
+langchain-huggingface
+langchain-qdrant
+qdrant-client
+langchain-groq
+sentence-transformers
